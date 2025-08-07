@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  # Bu, PostgreSQL veritabanı servisimiz
+  postgres-db:
+    image: postgres:14
+    container_name: staj-postgres
+    environment:
+      - POSTGRES_USER=stajuser
+      - POSTGRES_PASSWORD=stajpassword
+      - POSTGRES_DB=stajdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Bu da Redis önbellek servisimiz
+  redis-cache:
+    image: redis:6.2-alpine
+    container_name: staj-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
