@@ -1,0 +1,16 @@
+databaseChangeLog:
+  # 1) Personel tablosu
+  - include:
+      file: db/changelog/001-create-personel-table.xml
+
+  # 2) Örnek personel kayıtları (varsa)
+  - include:
+      file: db/changelog/002-insert-sample-personel.xml
+
+  # 3) İzin tablosu
+  - include:
+      file: db/changelog/003-create-izin-table.xml
+
+  # 4) İzin -> Personel ilişki ve kolon (YENİ DOSYA)
+  - include:
+      file: db/changelog/004-add-izin-personel-fk.yaml

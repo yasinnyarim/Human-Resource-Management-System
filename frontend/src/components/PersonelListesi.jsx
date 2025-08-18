@@ -1,48 +1,57 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import http from '../api/http';
 
 function PersonelListesi() {
-  const [personeller, setPersoneller] = useState([]); // Başlangıçta boş dizi
+  const [personeller, setPersoneller] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchPersoneller = async () => {
+    let mounted = true;
+
+    const fetchData = async () => {
+      setLoading(true);
+      setError('');
       try {
-        // withCredentials ayarını BURAYA TEKRAR EKLİYORUZ
-        const response = await axios.get('http://localhost:8080/api/personel', { withCredentials: true });
-        setPersoneller(response.data);
+        const res = await http.get('/personel'); // Authorization header http.js’den gelir
+        if (!mounted) return;
+        setPersoneller(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
-        setError('Veri çekerken bir hata oluştu. Lütfen önce giriş yapın.');
-        console.error(err);
+        console.error('Personel listesi hatası:', err?.response || err);
+        const msg =
+            err?.response?.status === 401
+                ? 'Oturum bulunamadı. Lütfen tekrar giriş yapın.'
+                : err?.response?.status === 403
+                    ? 'Bu listeyi görüntüleme yetkiniz yok.'
+                    : 'Veri çekerken bir hata oluştu.';
+        setError(msg);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
-    fetchPersoneller();
+
+    fetchData();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   if (loading) return <div>Yükleniyor...</div>;
-  if (error) return <div>{error}</div>;
-
-  // ÖNEMLİ KONTROL: Eğer personeller bir dizi değilse, boş bir şey render et.
-  if (!Array.isArray(personeller)) {
-    return <div>Veri formatı hatalı.</div>;
-  }
+  if (error) return <div style={{ color: 'crimson' }}>{error}</div>;
 
   return (
-    <div>
-      <h1>Personel Listesi</h1>
-      <ul>
-        {personeller.map(personel => (
-          <li key={personel.id}>
-            {personel.firstName} {personel.lastName} - {personel.title}
-            <Link to={`/personel/${personel.tcNo}`}> Güncelle </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+      <div>
+        <h1>Personel Listesi</h1>
+        <ul>
+          {personeller.map((p) => (
+              <li key={p.id}>
+                {p.firstName} {p.lastName} - {p.title}{' '}
+                <Link to={`/personel/${p.tcNo}`}>Güncelle</Link>
+              </li>
+          ))}
+        </ul>
+      </div>
   );
 }
 

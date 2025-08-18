@@ -1,0 +1,39 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-add-izin-personel-fk
+      author: you
+      preConditions:
+        onFail: MARK_RAN
+        onError: HALT
+        tableExists:
+          tableName: izin
+      changes:
+        # 1) Kolonu NULL kabul ederek ekle (mevcut satırlar yüzünden zorunlu)
+        - addColumn:
+            tableName: izin
+            columns:
+              - column:
+                  name: personel_tc_no
+                  type: VARCHAR(11)
+                  constraints:
+                    nullable: true
+
+        # 2) Foreign key tanımla (NULL değerlere izin verir)
+        - addForeignKeyConstraint:
+            baseTableName: izin
+            baseColumnNames: personel_tc_no
+            constraintName: fk_izin_personel_tc
+            referencedTableName: personel
+            referencedColumnNames: tc_no
+            deferrable: false
+            initiallyDeferred: false
+            onDelete: RESTRICT
+            onUpdate: CASCADE
+
+        # 3) Performans için index
+        - createIndex:
+            tableName: izin
+            indexName: idx_izin_personel_tc_no
+            columns:
+              - column:
+                  name: personel_tc_no

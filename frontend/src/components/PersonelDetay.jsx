@@ -1,94 +1,86 @@
-import React, { useState, useEffect } from 'react';
+// src/components/PersonelDetay.jsx
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import http from '../api/http';
 
 function PersonelDetay() {
-    const { tcNo } = useParams(); // URL'den tcNo'yu al
-    const navigate = useNavigate(); // Yönlendirme için
+    const { tcNo } = useParams();
+    const navigate = useNavigate();
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
 
-    // Form alanları için state'ler
     const [firstName, setFirstName] = useState('');
-    const [lastName, setLastName] = useState('');
-    const [title, setTitle] = useState('');
+    const [lastName, setLastName]   = useState('');
+    const [title, setTitle]         = useState('');
 
-    // Bu useEffect, sayfa ilk yüklendiğinde personelin mevcut bilgilerini çeker
     useEffect(() => {
-        const fetchPersonelDetay = async () => {
+        const load = async () => {
+            setLoading(true);
+            setError('');
             try {
-                const response = await axios.get(`http://localhost:8080/api/personel/${tcNo}`);
-                const personel = response.data;
-                // Gelen veriyle form alanlarını doldur
-                setFirstName(personel.firstName);
-                setLastName(personel.lastName);
-                setTitle(personel.title);
-            } catch (err) {
-                setError('Personel bilgileri getirilemedi.');
-                console.error(err);
+                // Auth header http (axios instance) ile otomatik gidiyor
+                const res = await http.get(`/personel/${tcNo}`);
+                const p = res.data;
+                setFirstName(p.firstName || '');
+                setLastName(p.lastName || '');
+                setTitle(p.title || '');
+            } catch (e) {
+                const status = e?.response?.status;
+                if (status === 401) setError('Oturum bulunamadı. Lütfen tekrar giriş yapın.');
+                else if (status === 403) setError('Bu işlemi yapma yetkiniz yok.');
+                else setError('Personel bilgileri getirilemedi.');
             } finally {
                 setLoading(false);
             }
         };
+        load();
+    }, [tcNo]);
 
-        fetchPersonelDetay();
-    }, [tcNo]); // tcNo değiştiğinde bu efekt tekrar çalışır
-
-    // Bu fonksiyon, form gönderildiğinde çalışır
     const handleUpdate = async (e) => {
         e.preventDefault();
-        setSuccessMessage('');
         setError('');
+        setSuccessMessage('');
 
         try {
-            // Backend'deki güncelleme endpoint'ine PUT isteği atıyoruz
-            const response = await axios.put(
-                `http://localhost:8080/api/personel/${tcNo}`,
-                null, // PUT isteğinin body'si boş olabilir, çünkü verileri parametre olarak gönderiyoruz
-                {
-                    params: {
-                        yeniAd: firstName,
-                        yeniSoyad: lastName,
-                        yeniUnvan: title
-                    }
-                }
-            );
+            // JSON body ile PUT
+            await http.put(`/personel/${tcNo}`, {
+                firstName,
+                lastName,
+                title,
+            });
 
-            console.log('Güncelleme başarılı:', response.data);
             setSuccessMessage('Personel bilgileri başarıyla güncellendi!');
-            
-            // 2 saniye sonra personel listesine geri dön
-            setTimeout(() => {
-                navigate('/personel');
-            }, 2000);
-
-        } catch (err) {
-            setError('Güncelleme sırasında bir hata oluştu.');
-            console.error(err);
+            setTimeout(() => navigate('/personel'), 1200);
+        } catch (e) {
+            const status = e?.response?.status;
+            if (status === 401) setError('Oturum bulunamadı. Lütfen tekrar giriş yapın.');
+            else if (status === 403) setError('Bu işlemi yapma yetkiniz yok.');
+            else setError('Güncelleme sırasında bir hata oluştu.');
         }
     };
-    
+
     if (loading) return <div>Yükleniyor...</div>;
 
     return (
         <div>
             <h2>Personel Güncelle: {tcNo}</h2>
-            {error && <p style={{ color: 'red' }}>{error}</p>}
+            {error && <p style={{ color: 'crimson' }}>{error}</p>}
             {successMessage && <p style={{ color: 'green' }}>{successMessage}</p>}
+
             <form onSubmit={handleUpdate}>
                 <div>
-                    <label>Ad: </label>
-                    <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                    <label>Ad:&nbsp;</label>
+                    <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                 </div>
                 <div>
-                    <label>Soyad: </label>
-                    <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} />
+                    <label>Soyad:&nbsp;</label>
+                    <input value={lastName} onChange={(e) => setLastName(e.target.value)} />
                 </div>
                 <div>
-                    <label>Unvan: </label>
-                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} />
+                    <label>Unvan:&nbsp;</label>
+                    <input value={title} onChange={(e) => setTitle(e.target.value)} />
                 </div>
                 <button type="submit">Güncelle</button>
             </form>

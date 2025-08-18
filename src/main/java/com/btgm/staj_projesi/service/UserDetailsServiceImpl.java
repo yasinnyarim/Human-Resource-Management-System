@@ -1,4 +1,4 @@
-package com.btgm.staj_projesi.service; // Paket adını kontrol et
+package com.btgm.staj_projesi.service;
 
 import com.btgm.staj_projesi.entity.Personel;
 import com.btgm.staj_projesi.repository.PersonelRepository;
@@ -23,10 +23,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Personel personel = personelRepository.findByTcNo(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Kullanıcı bulunamadı: " + username));
 
-        // --- DEĞİŞİKLİK BURADA ---
-        // Spring Security standardı olan "ROLE_" ön ekini ekliyoruz.
         SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + personel.getRole());
-
         return new User(personel.getTcNo(), personel.getPassword(), Collections.singletonList(authority));
     }
 }

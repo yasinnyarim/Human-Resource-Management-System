@@ -1,15 +1,27 @@
-import React, { createContext, useState } from 'react';
+import React, { createContext, useEffect, useState } from 'react';
+import { parseJWT, getRoleFromToken, getSubjectFromToken } from '../utils/jwt';
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
 
-    const loginAction = (userData) => {
-        setUser(userData);
-    };
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        const role = getRoleFromToken(token) || 'PERSONEL';
+        const tcNo = getSubjectFromToken(token) || null;
+
+        if (tcNo) {
+            setUser({ tcNo, role });
+        }
+    }, []);
+
+    const loginAction = (userData) => setUser(userData);
 
     const logoutAction = () => {
+        localStorage.removeItem('token');
         setUser(null);
     };
 
