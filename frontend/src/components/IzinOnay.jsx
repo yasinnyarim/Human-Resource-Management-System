@@ -1,94 +1,79 @@
-// src/components/IzinOnay.jsx
 import React, { useEffect, useState } from 'react';
-import http from '../api/http';
+import http from '../api/http'; // components -> api
 
-function IzinOnay() {
-    const [izinler, setIzinler] = useState([]);
+export default function IzinOnay() {
+    const [data, setData] = useState([]);
+    const [err, setErr] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [info, setInfo] = useState('');
 
-    const fetchData = async () => {
-        setLoading(true);
-        setError('');
-        setInfo('');
+    const load = async () => {
+        setErr(null); setLoading(true);
         try {
-            // ONAY_BEKLIYOR listesi
-            const res = await http.get('/izinler', { params: { durum: 'ONAY_BEKLIYOR' } });
-            setIzinler(res.data || []);
+            // DAİRE BAŞKANI için bekleyen talepler
+            const res = await http.get('/izin/pending');
+            setData(res.data || []);
         } catch (e) {
             const status = e?.response?.status;
-            if (status === 401) setError('Oturum bulunamadı. Lütfen tekrar giriş yapın.');
-            else if (status === 403) setError('Bu listeyi görme yetkiniz yok.');
-            else setError('Onay bekleyen izinler getirilemedi.');
+            const sMsg = e?.response?.data?.message || e?.response?.data || e.message;
+            if (status === 403) setErr('Bu listeyi görme yetkiniz yok.');
+            else setErr(sMsg);
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => {
-        fetchData();
-    }, []);
+    useEffect(() => { load(); }, []);
 
-    const handleDurum = async (id, yeniDurum) => {
-        setError('');
-        setInfo('');
+    // Bazı backendlerde /approve|/reject yerine PATCH /durum var.
+    // Önce PATCH dener; 404 gelirse approve/reject fallback yapar.
+    const changeStatus = async (id, durum) => {
+        // 1) PATCH /api/izin/{id}/durum
         try {
-            // Backend gereği: POST /api/izinler/{id}/durum  body: { yeniDurum: "ONAYLANDI" | "REDDEDILDI" }
-            await http.post(`/izinler/${id}/durum`, { yeniDurum });
-            setInfo(`İzin #${id} ${yeniDurum} olarak güncellendi.`);
-            fetchData();
+            await http.patch(`/izin/${id}/durum`, { yeniDurum: durum });
+            await load();
+            return;
         } catch (e) {
-            const status = e?.response?.status;
-            if (status === 401) setError('Oturum bulunamadı. Lütfen tekrar giriş yapın.');
-            else if (status === 403) setError('Bu işlemi yapma yetkiniz yok.');
-            else setError(`İzin #${id} güncellenirken bir hata oluştu.`);
+            if (e?.response?.status !== 404) {
+                alert(e?.response?.data?.message || `Durum güncellenemedi (${durum})`);
+                return;
+            }
+        }
+
+        // 2) Fallback: POST /approve | /reject
+        try {
+            if (durum === 'ONAYLANDI') {
+                await http.post(`/izin/${id}/approve`, {});
+            } else if (durum === 'REDDEDILDI') {
+                await http.post(`/izin/${id}/reject`, {});
+            }
+            await load();
+        } catch (e2) {
+            alert(e2?.response?.data?.message || 'Onay/Reddet işlemi başarısız');
         }
     };
 
-    if (loading) return <div>Yükleniyor...</div>;
-    if (error) return <div style={{ color: 'crimson' }}>{error}</div>;
+    const approve = (id) => changeStatus(id, 'ONAYLANDI');
+    const reject  = (id) => changeStatus(id, 'REDDEDILDI');
+
+    if (loading) return <div style={{ padding: 24 }}>Yükleniyor…</div>;
+    if (err) return <div style={{ padding: 24, color: 'crimson' }}>{err}</div>;
 
     return (
-        <div>
-            <h2>Onay Bekleyen İzin Talepleri</h2>
-            {info && <p style={{ color: 'green' }}>{info}</p>}
+        <div style={{ padding: 24 }}>
+            <h1>İzin Onay</h1>
+            {data.length === 0 && <div>Bekleyen izin talebi yok.</div>}
 
-            {izinler.length === 0 ? (
-                <p>Onay bekleyen izin bulunmamaktadır.</p>
-            ) : (
-                <table border="1" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>TC No</th>
-                        <th>İzin Tipi</th>
-                        <th>Başlangıç</th>
-                        <th>Bitiş</th>
-                        <th>Açıklama</th>
-                        <th>İşlemler</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {izinler.map((i) => (
-                        <tr key={i.id}>
-                            <td>{i.id}</td>
-                            <td>{i.personelTcNo || i.tcNo || '-'}</td>
-                            <td>{i.izinTipi}</td>
-                            <td>{i.baslangicTarihi}</td>
-                            <td>{i.bitisTarihi}</td>
-                            <td>{i.aciklama}</td>
-                            <td>
-                                <button onClick={() => handleDurum(i.id, 'ONAYLANDI')}>Onayla</button>
-                                <button onClick={() => handleDurum(i.id, 'REDDEDILDI')}>Reddet</button>
-                            </td>
-                        </tr>
-                    ))}
-                    </tbody>
-                </table>
-            )}
+            <ul>
+                {data.map((i) => (
+                    <li key={i.id} style={{ marginBottom: 8 }}>
+                        #{i.id} • {i.izinTipi} • {i.baslangicTarihi} → {i.bitisTarihi}
+                        &nbsp;&nbsp;
+                        <button onClick={() => approve(i.id)}>Onayla</button>
+                        &nbsp;
+                        <button onClick={() => reject(i.id)}>Reddet</button>
+                    </li>
+                ))}
+            </ul>
         </div>
     );
 }
-
-export default IzinOnay;

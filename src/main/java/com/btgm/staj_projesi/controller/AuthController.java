@@ -4,6 +4,7 @@ import com.btgm.staj_projesi.config.JwtUtil;
 import com.btgm.staj_projesi.dto.auth.AuthResponse;
 import com.btgm.staj_projesi.dto.auth.LoginRequest;
 import com.btgm.staj_projesi.service.TokenCacheService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -25,41 +27,28 @@ public class AuthController {
     private final JwtUtil jwtUtil;
     private final TokenCacheService tokenCacheService;
 
-    /**
-     * Kullanıcı girişi: body = { "username": "...", "password": "..." }
-     * Dönen: { jwt, tcNo, role }
-     */
+    /** Kullanıcı girişi */
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest req) {
-        // Kimlik doğrula
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest req) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(req.getUsername(), req.getPassword())
         );
 
-        // Kullanıcı detayını çek
         UserDetails ud = userDetailsService.loadUserByUsername(req.getUsername());
-
-        // JWT üret
         String jwt = jwtUtil.generateToken(ud);
-
-        // Token'ı Redis'e yaz (10 saat)
         tokenCacheService.save(req.getUsername(), jwt, Duration.ofHours(10));
 
-        // Rolü metin olarak çıkar (ROLE_ prefix'ini kırp)
         String role = ud.getAuthorities().stream()
                 .findFirst()
                 .map(a -> a.getAuthority().replaceFirst("^ROLE_", ""))
                 .orElse("PERSONEL");
 
-        // Frontend'e kullanıcı bilgisi + token gönder
         return ResponseEntity.ok(new AuthResponse(jwt, req.getUsername(), role));
     }
 
-    /**
-     * Elde bulunan tek token'ı geçersiz kıl.
-     */
+    /** Tek token’ı geçersiz kıl */
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletRequest request) {
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
         String h = request.getHeader("Authorization");
         if (h != null && h.startsWith("Bearer ")) {
             String token = h.substring(7);
@@ -68,11 +57,9 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Kullanıcıya ait tüm oturumları kapat (tüm token'larını Redis'ten sil).
-     */
+    /** Tüm oturumları kapat */
     @PostMapping("/logout-all")
-    public ResponseEntity<?> logoutAll(HttpServletRequest request) {
+    public ResponseEntity<Void> logoutAll(HttpServletRequest request) {
         String h = request.getHeader("Authorization");
         if (h != null && h.startsWith("Bearer ")) {
             String token = h.substring(7);

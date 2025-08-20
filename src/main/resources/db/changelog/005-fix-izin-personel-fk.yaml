@@ -1,0 +1,37 @@
+databaseChangeLog:
+  # Eski (yanlış) FK varsa düşür
+  - changeSet:
+      id: 005a-drop-wrong-izin-personel-fk
+      author: you
+      preConditions:
+        onFail: MARK_RAN
+        foreignKeyConstraintExists:
+          foreignKeyName: fk_izin_personel
+      changes:
+        - dropForeignKeyConstraint:
+            baseTableName: izin
+            constraintName: fk_izin_personel
+
+  # Kolon tipini BIGINT -> VARCHAR(11) yap
+  - changeSet:
+      id: 005b-alter-izin-personel-column-type
+      author: you
+      changes:
+        - modifyDataType:
+            tableName: izin
+            columnName: personel_id
+            newDataType: varchar(11)
+
+  # Doğru FK: personel(tc_no) üzerine ekle
+  - changeSet:
+      id: 005c-add-correct-izin-personel-fk
+      author: you
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: izin
+            baseColumnNames: personel_id
+            constraintName: fk_izin_personel
+            referencedTableName: personel
+            referencedColumnNames: tc_no
+            onUpdate: CASCADE
+            onDelete: RESTRICT

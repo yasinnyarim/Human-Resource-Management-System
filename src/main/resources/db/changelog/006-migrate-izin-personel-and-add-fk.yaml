@@ -1,0 +1,43 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006a-migrate-izin-personel-to-tcno
+      author: you
+      changes:
+        - sql:
+            dbms: postgresql
+            splitStatements: false
+            sql: |
+              -- 1) Eski numeric personel_id değerlerini personel.id -> personel.tc_no eşlemesiyle çevir
+              UPDATE izin i
+              SET personel_id = p.tc_no
+              FROM personel p
+              WHERE i.personel_id ~ '^\d+$'
+                AND CAST(i.personel_id AS BIGINT) = p.id;
+
+              -- 2) Hâlâ eşleşmeyenler varsa (veri yok), FK eklenmeden önce NULL yap ki migration patlamasın
+              UPDATE izin i
+              SET personel_id = NULL
+              WHERE i.personel_id IS NOT NULL
+                AND NOT EXISTS (
+                  SELECT 1 FROM personel p WHERE p.tc_no = i.personel_id
+                );
+
+  - changeSet:
+      id: 006b-add-fk-after-data-fix
+      author: you
+      preConditions:
+        onFail: MARK_RAN
+        onError: MARK_RAN
+        not:
+          - foreignKeyConstraintExists:
+              schemaName: public
+              foreignKeyName: fk_izin_personel
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: izin
+            baseColumnNames: personel_id
+            constraintName: fk_izin_personel
+            referencedTableName: personel
+            referencedColumnNames: tc_no
+            onUpdate: CASCADE
+            onDelete: RESTRICT

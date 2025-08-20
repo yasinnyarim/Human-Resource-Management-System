@@ -11,6 +11,12 @@ databaseChangeLog:
   - include:
       file: db/changelog/003-create-izin-table.xml
 
-  # 4) İzin -> Personel ilişki ve kolon (YENİ DOSYA)
+  # 4) Eski FK denemesi (üzerinde oynandıysa checksum için validCheckSum ekledik)
   - include:
       file: db/changelog/004-add-izin-personel-fk.yaml
+
+  # 5) Tip düzeltmesi + doğru FK (YENİ)
+  - include:
+      file: db/changelog/005-fix-izin-personel-fk.yaml
+  - include:
+      file: db/changelog/006-migrate-izin-personel-and-add-fk.yaml

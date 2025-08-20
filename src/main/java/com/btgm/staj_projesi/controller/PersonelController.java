@@ -7,6 +7,7 @@ import com.btgm.staj_projesi.service.PersonelService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -47,6 +48,7 @@ public class PersonelController {
     @PreAuthorize("hasRole('IK_SORUMLUSU')")
     @PostMapping
     public ResponseEntity<Personel> create(@RequestBody @Valid PersonelRequestDTO dto) {
-        return ResponseEntity.ok(personelService.create(dto));
+        Personel saved = personelService.create(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 }

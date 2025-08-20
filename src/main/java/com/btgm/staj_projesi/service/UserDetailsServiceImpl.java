@@ -23,7 +23,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Personel personel = personelRepository.findByTcNo(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Kullanıcı bulunamadı: " + username));
 
-        SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + personel.getRole());
+        // hasRole('X') -> 'ROLE_X'
+        var authority = new SimpleGrantedAuthority("ROLE_" + personel.getRole());
         return new User(personel.getTcNo(), personel.getPassword(), Collections.singletonList(authority));
     }
 }
