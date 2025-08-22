@@ -1,11 +1,13 @@
 import React, { useContext } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { AppBar, Toolbar, Typography, Button, Stack, Box, Container } from '@mui/material';
 import { AuthContext } from '../../context/AuthContext';
 
 const AppLayout = () => {
     const { user, logoutAction } = useContext(AuthContext);
     const navigate = useNavigate();
+    const location = useLocation();
+    const isHome = location.pathname === '/';
 
     const handleLogout = () => {
         logoutAction();
@@ -84,9 +86,16 @@ const AppLayout = () => {
                 </Toolbar>
             </AppBar>
 
-            <Container maxWidth="lg" sx={{ py: 3 }}>
-                <Outlet />
-            </Container>
+            {/* Ana sayfada full-bleed; diğer sayfalarda Container */}
+            {isHome ? (
+                <Box component="main">
+                    <Outlet />
+                </Box>
+            ) : (
+                <Container maxWidth="lg" sx={{ py: 3 }}>
+                    <Outlet />
+                </Container>
+            )}
         </Box>
     );
 };

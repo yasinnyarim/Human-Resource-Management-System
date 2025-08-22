@@ -11,6 +11,50 @@ import PersonelEkle from './components/PersonelEkle';
 import ProtectedRoute from './routes/ProtectedRoute';
 import Unauthorized from './pages/Unauthorized';
 
+import { Box, Typography } from '@mui/material';
+import heroImage from './assets/home-hero.jpg';
+
+/** Ana sayfa kahraman bölümü (full-bleed arkaplan) */
+const HomeHero = () => {
+    return (
+        <Box
+            sx={{
+                position: 'relative',
+                minHeight: { xs: 'calc(100dvh - 64px)', md: 'calc(100dvh - 64px)' },
+                backgroundImage: `url(${heroImage})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundRepeat: 'no-repeat',
+                backgroundAttachment: { xs: 'scroll', md: 'fixed' },
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            {/* karartma */}
+            <Box sx={{ position: 'absolute', inset: 0, bgcolor: 'rgba(0,0,0,0.45)' }} />
+
+            {/* içerik */}
+            <Box sx={{ position: 'relative', zIndex: 1, textAlign: 'center', color: '#fff', px: 2 }}>
+                <Typography
+                    variant="h3"
+                    sx={{
+                        fontWeight: 800,
+                        letterSpacing: 0.5,
+                        mb: 1,
+                        textShadow: '0 2px 10px rgba(0,0,0,.6)',
+                    }}
+                >
+                    PERSONEL YÖNETİM SİSTEMİ
+                </Typography>
+                <Typography variant="subtitle1" sx={{ opacity: 0.95 }}>
+                    İzin süreçleri, personel yönetimi ve onaylar tek ekranda.
+                </Typography>
+            </Box>
+        </Box>
+    );
+};
+
 function App() {
     return (
         <Routes>
@@ -20,7 +64,8 @@ function App() {
 
             {/* app shell */}
             <Route element={<AppLayout />}>
-                <Route index element={<h2>Ana Sayfa</h2>} />
+                {/* Ana sayfa */}
+                <Route index element={<HomeHero />} />
 
                 {/* SADECE PERSONEL */}
                 <Route element={<ProtectedRoute allowedRoles={['PERSONEL']} />}>

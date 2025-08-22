@@ -24,13 +24,19 @@ public class IzinServiceImpl implements IzinService {
     private final IzinRepository izinRepository;
     private final PersonelRepository personelRepository;
 
+    private String currentTcNo() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null) {
+            throw new IllegalStateException("Kullanıcı oturumu bulunamadı.");
+        }
+        return auth.getName();
+    }
+
     @Override
     public Izin createFromDTO(IzinRequestDTO dto) {
-        // Login olan kullanıcının TC no'su (= username)
         String tcNo = currentTcNo();
-
-        Personel personel = personelRepository.findByTcNo(tcNo)
-                .orElseThrow(() -> new IllegalArgumentException("Personel bulunamadı: " + tcNo));
+        Personel p = personelRepository.findByTcNo(tcNo)
+                .orElseThrow(() -> new IllegalStateException("Personel bulunamadı: " + tcNo));
 
         Izin izin = new Izin();
         izin.setIzinTipi(dto.getIzinTipi());
@@ -38,9 +44,7 @@ public class IzinServiceImpl implements IzinService {
         izin.setBitisTarihi(dto.getBitisTarihi());
         izin.setAciklama(dto.getAciklama());
         izin.setDurum(IzinDurum.ONAY_BEKLIYOR);
-        izin.setPersonel(personel);     // FK ilişki
-        // İstersen şu satırı da tutmaya devam edebilirsin (raporlama için):
-       // izin.setPersonelTcNo(tcNo);
+        izin.setPersonel(p);
 
         return izinRepository.save(izin);
     }
@@ -48,7 +52,7 @@ public class IzinServiceImpl implements IzinService {
     @Override
     public Izin approve(Long id) {
         Izin izin = izinRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("İzin bulunamadı: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("İzin kaydı bulunamadı: " + id));
         izin.setDurum(IzinDurum.ONAYLANDI);
         return izinRepository.save(izin);
     }
@@ -56,15 +60,15 @@ public class IzinServiceImpl implements IzinService {
     @Override
     public Izin reject(Long id) {
         Izin izin = izinRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("İzin bulunamadı: " + id));
-        izin.setDurum(IzinDurum.REDDEDILDI);
+                .orElseThrow(() -> new IllegalArgumentException("İzin kaydı bulunamadı: " + id));
+        izin.setDurum(IzinDurum.REDDEDILDI); // <- DİKKAT: senin enum adın "REDDEDILDI"
         return izinRepository.save(izin);
     }
 
     @Override
     public Izin updateIzinDurumu(Long id, IzinDurumUpdateDTO dto) {
         Izin izin = izinRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("İzin bulunamadı: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("İzin kaydı bulunamadı: " + id));
 
         IzinDurum yeni = dto.getDurumEnum();
         if (yeni == null) {
@@ -77,8 +81,8 @@ public class IzinServiceImpl implements IzinService {
     @Override
     @Transactional(readOnly = true)
     public List<Izin> getIzinlerByDurum(String durum) {
-        IzinDurum d = IzinDurum.valueOf(durum.trim().toUpperCase());
-        return izinRepository.findByDurum(d);
+        IzinDurum e = IzinDurum.valueOf(durum.trim().toUpperCase());
+        return izinRepository.findByDurum(e);
     }
 
     @Override
@@ -91,13 +95,5 @@ public class IzinServiceImpl implements IzinService {
     @Transactional(readOnly = true)
     public List<Izin> getByPersonel(String tcNo) {
         return izinRepository.findByPersonel_TcNo(tcNo);
-    }
-
-    private String currentTcNo() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getName() == null) {
-            throw new IllegalStateException("Aktif kullanıcı bulunamadı (SecurityContext boş).");
-        }
-        return auth.getName(); // UserDetailsService'te username = tcNo
     }
 }

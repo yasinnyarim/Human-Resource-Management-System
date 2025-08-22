@@ -35,9 +35,12 @@ public class AuthController {
         );
 
         UserDetails ud = userDetailsService.loadUserByUsername(req.getUsername());
+
+        // JWT üret ve Redis’e koy
         String jwt = jwtUtil.generateToken(ud);
         tokenCacheService.save(req.getUsername(), jwt, Duration.ofHours(10));
 
+        // ROLE_ prefix’ini kaldırıp frontende sade rolü döndürüyoruz
         String role = ud.getAuthorities().stream()
                 .findFirst()
                 .map(a -> a.getAuthority().replaceFirst("^ROLE_", ""))

@@ -3,6 +3,7 @@ package com.btgm.staj_projesi.service;
 import com.btgm.staj_projesi.entity.Personel;
 import com.btgm.staj_projesi.repository.PersonelRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -10,7 +11,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,12 +20,19 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     private final PersonelRepository personelRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Personel personel = personelRepository.findByTcNo(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Kullanıcı bulunamadı: " + username));
+    public UserDetails loadUserByUsername(String tcNo) throws UsernameNotFoundException {
+        Personel p = personelRepository.findByTcNo(tcNo)
+                .orElseThrow(() -> new UsernameNotFoundException("Kullanıcı bulunamadı: " + tcNo));
 
-        // hasRole('X') -> 'ROLE_X'
-        var authority = new SimpleGrantedAuthority("ROLE_" + personel.getRole());
-        return new User(personel.getTcNo(), personel.getPassword(), Collections.singletonList(authority));
+        // DB'de role = PERSONEL | IK_SORUMLUSU | DAIRE_BASKANI
+        List<GrantedAuthority> authorities =
+                List.of(new SimpleGrantedAuthority("ROLE_" + p.getRole())); // Spring -> ROLE_* bekler
+
+        return User.withUsername(p.getTcNo())
+                .password(p.getPassword())
+                .authorities(authorities)
+                .accountExpired(false).accountLocked(false)
+                .credentialsExpired(false).disabled(false)
+                .build();
     }
 }
