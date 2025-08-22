@@ -22,7 +22,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
-    private final TokenCacheService tokenCacheService; // <— Redis kontrolü
+    private final TokenCacheService tokenCacheService; // Redis kontrolü (blacklist/whitelist)
 
     @Override
     protected void doFilterInternal(
@@ -37,15 +37,18 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
 
-            // Token aktif mi? (Redis)
-            if (!tokenCacheService.isTokenValid(token)) {
-                chain.doFilter(request, response);
-                return;
-            }
+            // Token aktif mi? (örn. blacklist edilmemişse true döner)
+            try {
+                if (!tokenCacheService.isTokenValid(token)) {
+                    // Geçersiz/iptal edilmiş token -> kimlik atama, 401'e düşsün
+                    chain.doFilter(request, response);
+                    return;
+                }
+            } catch (Exception ignored) { /* cache erişimi hatası vs: doğrulamayı normal sürdür */ }
 
             try {
                 username = jwtUtil.extractUsername(token);
-            } catch (Exception ignored) { /* geçersiz token ise devam et */ }
+            } catch (Exception ignored) { /* geçersiz token ise username null kalır */ }
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -64,9 +67,10 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String p = request.getRequestURI();
-        // Auth ve Swagger isteklerini filtreleme
+        // Auth/Swagger ve CORS preflight (OPTIONS) isteklerini filtreleme
         return p.startsWith("/api/auth/")
                 || p.startsWith("/v3/api-docs")
-                || p.startsWith("/swagger-ui");
+                || p.startsWith("/swagger-ui")
+                || "OPTIONS".equalsIgnoreCase(request.getMethod());
     }
 }

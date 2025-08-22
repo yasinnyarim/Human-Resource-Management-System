@@ -40,21 +40,11 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // public
                         .requestMatchers("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // PERSONEL yeni izin açar
-                        .requestMatchers(HttpMethod.POST, "/api/izin").hasRole("PERSONEL")
-
-                        // IK_SORUMLUSU ve DAIRE_BASKANI bekleyen izinleri görür / durum değiştirir
-                        .requestMatchers(HttpMethod.GET, "/api/izin/pending").hasAnyRole("IK_SORUMLUSU","DAIRE_BASKANI")
-                        .requestMatchers(HttpMethod.PATCH, "/api/izin/*/durum").hasAnyRole("IK_SORUMLUSU","DAIRE_BASKANI")
-                        // Fallback endpointler:
-                        .requestMatchers(HttpMethod.POST, "/api/izin/*/approve").hasAnyRole("IK_SORUMLUSU","DAIRE_BASKANI")
-                        .requestMatchers(HttpMethod.POST, "/api/izin/*/reject").hasAnyRole("IK_SORUMLUSU","DAIRE_BASKANI")
-
-                        // herkes kendi izinlerini görebilir
-                        .requestMatchers(HttpMethod.GET, "/api/izin/my").authenticated()
-
+                        // method-level güvenlik var; burada yalnızca "authenticated" tutmak yeterli
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
@@ -82,8 +72,8 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration c = new CorsConfiguration();
         c.setAllowedOrigins(List.of("http://localhost:5173"));
-        c.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
-        c.setAllowedHeaders(List.of("Authorization","Content-Type"));
+        c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         c.setExposedHeaders(List.of("Authorization"));
         c.setAllowCredentials(true);
 

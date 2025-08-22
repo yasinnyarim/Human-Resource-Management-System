@@ -1,3 +1,4 @@
+// frontend/src/App.jsx
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
@@ -78,12 +79,12 @@ function App() {
                     <Route path="personel/:tcNo" element={<PersonelDetay />} />
                 </Route>
 
-                {/* SADECE DB */}
+                {/* SADECE DAIRE_BASKANI */}
                 <Route element={<ProtectedRoute allowedRoles={['DAIRE_BASKANI']} />}>
                     <Route path="izin-onay" element={<IzinOnay />} />
                 </Route>
 
-                {/* SADECE IK */}
+                {/* SADECE IK_SORUMLUSU */}
                 <Route element={<ProtectedRoute allowedRoles={['IK_SORUMLUSU']} />}>
                     <Route path="personel-ekle" element={<PersonelEkle />} />
                 </Route>

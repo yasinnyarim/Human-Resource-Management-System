@@ -40,7 +40,7 @@
 			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>
 
-		<!-- Spring Session Redis (SENİN KODUNDA EKSİK OLAN BUYDU) -->
+		<!-- Spring Session (Redis) -->
 		<dependency>
 			<groupId>org.springframework.session</groupId>
 			<artifactId>spring-session-data-redis</artifactId>
@@ -98,7 +98,15 @@
 			<version>2.5.0</version>
 		</dependency>
 
-		<!-- Testler -->
+		<!-- >>> HIBERNATE + JACKSON (JAKARTA) <<<
+             Spring Boot 3 ile uyumlu sürüm -->
+		<dependency>
+			<groupId>com.fasterxml.jackson.datatype</groupId>
+			<artifactId>jackson-datatype-hibernate5-jakarta</artifactId>
+			<version>2.15.4</version>
+		</dependency>
+
+		<!-- Test -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
@@ -109,7 +117,6 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-
 	</dependencies>
 
 	<repositories>
@@ -121,13 +128,11 @@
 
 	<build>
 		<plugins>
-			<!-- Spring Boot Plugin -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 
-			<!-- Lombok Annotation Processor -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -144,5 +149,4 @@
 			</plugin>
 		</plugins>
 	</build>
-
 </project>

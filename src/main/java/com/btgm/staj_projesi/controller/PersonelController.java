@@ -23,21 +23,21 @@ public class PersonelController {
     private final PersonelService personelService;
 
     /** IK_SORUMLUSU + DAIRE_BASKANI -> liste */
-    @PreAuthorize("hasAnyRole('IK_SORUMLUSU','DAIRE_BASKANI')")
+    @PreAuthorize("hasAnyAuthority('IK_SORUMLUSU','DAIRE_BASKANI')")
     @GetMapping
     public ResponseEntity<List<Personel>> list() {
         return ResponseEntity.ok(personelService.findAll());
     }
 
     /** IK_SORUMLUSU + DAIRE_BASKANI -> tek kayıt */
-    @PreAuthorize("hasAnyRole('IK_SORUMLUSU','DAIRE_BASKANI')")
+    @PreAuthorize("hasAnyAuthority('IK_SORUMLUSU','DAIRE_BASKANI')")
     @GetMapping("/{tcNo}")
     public ResponseEntity<Personel> getOne(@PathVariable String tcNo) {
         return ResponseEntity.ok(personelService.findByTcNo(tcNo));
     }
 
     /** IK_SORUMLUSU -> güncelle */
-    @PreAuthorize("hasRole('IK_SORUMLUSU')")
+    @PreAuthorize("hasAuthority('IK_SORUMLUSU')")
     @PutMapping("/{tcNo}")
     public ResponseEntity<Personel> update(@PathVariable String tcNo,
                                            @RequestBody @Valid PersonelUpdateDTO dto) {
@@ -45,7 +45,7 @@ public class PersonelController {
     }
 
     /** IK_SORUMLUSU -> yeni personel */
-    @PreAuthorize("hasRole('IK_SORUMLUSU')")
+    @PreAuthorize("hasAuthority('IK_SORUMLUSU')")
     @PostMapping
     public ResponseEntity<Personel> create(@RequestBody @Valid PersonelRequestDTO dto) {
         Personel saved = personelService.create(dto);

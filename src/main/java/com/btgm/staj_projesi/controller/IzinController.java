@@ -22,7 +22,7 @@ public class IzinController {
 
     /** PERSONEL: yeni izin talebi oluşturur */
     @PostMapping
-    @PreAuthorize("hasRole('PERSONEL')")
+    @PreAuthorize("hasAuthority('PERSONEL')")
     public ResponseEntity<Izin> create(@RequestBody IzinRequestDTO dto) {
         Izin saved = izinService.createFromDTO(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -36,14 +36,14 @@ public class IzinController {
 
     /** Daire Başkanı / İK: bekleyen onayları görür */
     @GetMapping("/pending")
-    @PreAuthorize("hasAnyRole('DAIRE_BASKANI','IK_SORUMLUSU')")
+    @PreAuthorize("hasAnyAuthority('DAIRE_BASKANI','IK_SORUMLUSU')")
     public ResponseEntity<List<Izin>> getPendingApprovals() {
         return ResponseEntity.ok(izinService.getPendingApprovals());
     }
 
     /** Daire Başkanı / İK: durum günceller (ONAYLANDI | REDDEDILDI) */
     @PatchMapping("/{id}/durum")
-    @PreAuthorize("hasAnyRole('DAIRE_BASKANI','IK_SORUMLUSU')")
+    @PreAuthorize("hasAnyAuthority('DAIRE_BASKANI','IK_SORUMLUSU')")
     public ResponseEntity<Izin> updateDurum(@PathVariable Long id, @RequestBody IzinDurumUpdateDTO dto) {
         Izin updated = izinService.updateIzinDurumu(id, dto);
         return ResponseEntity.ok(updated);
@@ -51,14 +51,14 @@ public class IzinController {
 
     /** Fallback: /approve */
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasAnyRole('DAIRE_BASKANI','IK_SORUMLUSU')")
+    @PreAuthorize("hasAnyAuthority('DAIRE_BASKANI','IK_SORUMLUSU')")
     public ResponseEntity<Izin> approve(@PathVariable Long id) {
         return ResponseEntity.ok(izinService.approve(id));
     }
 
     /** Fallback: /reject */
     @PostMapping("/{id}/reject")
-    @PreAuthorize("hasAnyRole('DAIRE_BASKANI','IK_SORUMLUSU')")
+    @PreAuthorize("hasAnyAuthority('DAIRE_BASKANI','IK_SORUMLUSU')")
     public ResponseEntity<Izin> reject(@PathVariable Long id) {
         return ResponseEntity.ok(izinService.reject(id));
     }
